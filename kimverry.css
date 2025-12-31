@@ -1,0 +1,181 @@
+:root {
+    --bg-color: #fff0f3;
+    --envelope-color: #ff85a1;
+    --envelope-dark: #f43f5e;
+    --paper-white: #ffffff;
+    --text-color: #333;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--bg-color);
+    overflow: hidden;
+    font-family: 'Playfair Display', serif;
+}
+
+/* --- Flowers --- */
+#flower-burst-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.gerbera {
+    position: absolute;
+    bottom: -100px;
+    font-size: 45px;
+    animation: riseUp 4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes riseUp {
+    0% { transform: translateY(0) rotate(0deg) scale(0.5); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-120vh) rotate(360deg) scale(1.5); opacity: 0; }
+}
+
+/* --- Main Container Sequence --- */
+.main-container {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 1.2s ease-out;
+    z-index: 10;
+}
+
+.main-container.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.envelope-wrapper {
+    position: relative;
+    width: 350px;
+    height: 230px;
+}
+
+.envelope-body, .flap-top, .pocket, .seal-button {
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.envelope-body { position: relative; width: 100%; height: 100%; z-index: 2; }
+
+.flap-top {
+    position: absolute;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-left: 175px solid transparent;
+    border-right: 175px solid transparent;
+    border-top: 130px solid var(--envelope-dark);
+    transform-origin: top;
+    transition: transform 0.6s ease-in-out;
+    z-index: 4;
+}
+
+.pocket {
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border-left: 175px solid var(--envelope-color);
+    border-right: 175px solid var(--envelope-color);
+    border-bottom: 115px solid #ffb1c1;
+    z-index: 3;
+}
+
+.seal-button {
+    position: absolute;
+    top: 105px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 75px;
+    height: 75px;
+    background-color: #ff1e56;
+    border: 3px solid white;
+    border-radius: 50%;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.seal-button span { color: white; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+
+/* --- THE BIG LETTER --- */
+.letter {
+    position: absolute;
+    bottom: 10%;
+    left: 5%;
+    width: 90%;
+    height: 80%;
+    background: var(--paper-white);
+    padding: 30px;
+    box-sizing: border-box;
+    z-index: 1;
+    opacity: 0;
+    border-radius: 10px;
+    transition: all 0.8s ease-in-out;
+    text-align: center;
+    overflow: hidden;
+}
+
+.letter-content h2 { 
+    font-family: 'Dancing Script', cursive; 
+    color: var(--envelope-dark); 
+    font-size: 38px;
+    margin-top: 0;
+}
+
+.letter-content p { 
+    font-size: 19px; 
+    line-height: 1.7;
+    color: var(--text-color);
+    margin: 15px 0;
+}
+
+/* --- FULL SCREEN OPEN STATE --- */
+.envelope-wrapper.open .envelope-body,
+.envelope-wrapper.open .flap-top,
+.envelope-wrapper.open .pocket,
+.envelope-wrapper.open .seal-button {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.envelope-wrapper.open .letter {
+    opacity: 1;
+    position: fixed; 
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    
+    /* WIDTH: Adjusts to screen but stays big */
+    width: 800px; 
+    max-width: 92vw;
+    
+    /* HEIGHT: Takes up most of the screen */
+    height: 88vh; 
+    
+    z-index: 1000;
+    padding: 60px 40px;
+    box-shadow: 0 20px 70px rgba(0,0,0,0.3);
+    
+    /* Enabling Scrolling for the long text */
+    overflow-y: auto; 
+    border: 1px solid #eee;
+}
+
+/* Custom Scrollbar for a clean look */
+.letter::-webkit-scrollbar { width: 8px; }
+.letter::-webkit-scrollbar-track { background: #f9f9f9; }
+.letter::-webkit-scrollbar-thumb { background: var(--envelope-color); border-radius: 10px; }
