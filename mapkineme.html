@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iloilo Navigator</title>
+
+    <!-- Leaflet & Routing CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; }
+        
+        /* The Map */
+        #map { width: 100%; height: 100vh; z-index: 1; }
+
+        /* The Custom Search Bar Area */
+        #search-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999; /* Sit on top of the map */
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            gap: 5px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        /* The Input Box */
+        #destination-input {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        /* The Go Button */
+        #search-btn {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        #search-btn:hover { background-color: #218838; }
+
+        /* Hide the default routing text box that clutters the screen */
+        .leaflet-routing-container { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- CUSTOM SEARCH BAR -->
+    <div id="search-container">
+        <input type="text" id="destination-input" placeholder="Search place in Iloilo (e.g., SM City)...">
+        <button id="search-btn" onclick="findRoute()">GO</button>
+    </div>
+
+    <!-- THE MAP -->
+    <div id="map"></div>
+
+    <!-- SCRIPTS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+
+    <script>
+        // Variables to store locations
+        var map;
+        var userLat, userLng;
+        var routingControl;
+        var destinationMarker;
+
+        // 1. Initialize Map centered on Iloilo
+        var iloiloCenter = [10.7202, 122.5621];
+        map = L.map('map').setView(iloiloCenter, 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // 2. Find User Location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+
+                // Add Blue Dot for User
+                L.circleMarker([userLat, userLng], {
+                    radius: 8,
+                    fillColor: "#3388ff",
+                    color: "#fff",
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 1
+                }).addTo(map).bindPopup("You are here");
+
+                map.setView([userLat, userLng], 14);
+            }, function() {
+                alert("Could not get your location. GPS required.");
+            });
+        }
+
+        // 3. The Search Function (Runs when you click GO)
+        function findRoute() {
+            var query = document.getElementById('destination-input').value;
+
+            if(query === "") {
+                alert("Please type a location first.");
+                return;
+            }
+
+            if(!userLat) {
+                alert("Waiting for your GPS location...");
+                return;
+            }
+
+            // Use Nominatim API to find the place (Restricted to Iloilo/Philippines)
+            var url = `https://nominatim.openstreetmap.org/search?format=json&q=${query}&viewbox=122.4,10.6,122.7,10.9&bounded=1&countrycodes=ph`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        alert("Location not found in Iloilo area!");
+                        return;
+                    }
+
+                    // Get the first result
+                    var destLat = data[0].lat;
+                    var destLng = data[0].lon;
+
+                    // Remove previous marker if exists
+                    if (destinationMarker) map.removeLayer(destinationMarker);
+
+                    // Add Red Pin at Destination
+                    destinationMarker = L.marker([destLat, destLng]).addTo(map)
+                        .bindPopup(data[0].display_name).openPopup();
+
+                    // Remove previous route line if exists
+                    if (routingControl) map.removeControl(routingControl);
+
+                    // Draw the Route Line
+                    routingControl = L.Routing.control({
+                        waypoints: [
+                            L.latLng(userLat, userLng), // Start
+                            L.latLng(destLat, destLng)  // End
+                        ],
+                        routeWhileDragging: false,
+                        addWaypoints: false,
+                        draggableWaypoints: false,
+                        fitSelectedRoutes: true,
+                        showAlternatives: false,
+                        createMarker: function() { return null; } // Don't create extra markers, we did it manually
+                    }).addTo(map);
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("Error searching for place.");
+                });
+        }
+
+        // Allow pressing "Enter" key in the input box
+        document.getElementById("destination-input").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                findRoute();
+            }
+        });
+
+    </script>
+</body>
+</html>
